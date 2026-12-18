@@ -1,11 +1,11 @@
 import { fileURLToPath, URL } from 'node:url'
 
+import solid from '@solidjs/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
-import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [solid(), tailwindcss()],
   resolve: {
     alias: {
       '@ui': fileURLToPath(new URL('./src/shared/ui', import.meta.url)),

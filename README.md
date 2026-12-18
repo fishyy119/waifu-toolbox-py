@@ -112,7 +112,7 @@ waifu convert "目标目录" -r # 替换原文件
 
 ## GUI
 
-基于 Vue SPA 和 FastAPI 的 Web 界面，提供仓库管理、相似搜索、分类、排序等功能的可视化操作。
+基于 SolidJS 2 和 FastAPI 的 Web 界面，提供仓库管理、相似搜索、分类、排序等功能的可视化操作。
 
 ```shell
 pip install -e .[gui]

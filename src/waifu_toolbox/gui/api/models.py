@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...db.models import ImageInfo, RepoInfo
+from ..services.file_picker import PickerMode
 from ..services.library import DirectoryNode
 
 RepoName = Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_]+$")]
@@ -38,6 +39,15 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class PickPathRequest(RequestModel):
+    mode: PickerMode
+    initial_path: str = ""
+
+
+class PickPathResponse(BaseModel):
+    path: str | None
 
 
 class RepoCreate(RequestModel):

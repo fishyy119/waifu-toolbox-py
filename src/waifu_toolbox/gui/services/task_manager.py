@@ -81,14 +81,18 @@ class TaskManager:
     def get(self, task_id: str) -> TaskInfo | None:
         return self._tasks.get(task_id)
 
-    async def close(self) -> None:
-        """停止接收新任务，等待队列完成后释放工作线程。"""
+    async def stop(self) -> None:
+        """停止接收新任务，在退出宽限期内等待队列完成。"""
         self._closing = True
+        if self._worker_task is not None:
+            await self._worker_task
+
+    async def close(self) -> None:
+        """等待已开始的同步操作结束后释放工作线程。"""
+        # 取消异步队列不会停止正在写文件的线程，必须等它返回才能关闭数据库或切换数据目录。
         try:
-            if self._worker_task is not None:
-                await self._worker_task
+            await asyncio.to_thread(self._executor.shutdown, wait=True, cancel_futures=True)
         finally:
-            await asyncio.to_thread(self._executor.shutdown, wait=True)
             self._subscribers.clear()
 
     def subscribe(self, callback: TaskSubscriber) -> Callable[[], None]:

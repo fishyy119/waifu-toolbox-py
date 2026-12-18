@@ -19,7 +19,7 @@ export interface DirectoryNode {
   children: DirectoryNode[]
 }
 
-export const directoryNodeSchema: z.ZodType<DirectoryNode> = z.lazy(() =>
+const directoryNodeSchema: z.ZodType<DirectoryNode> = z.lazy(() =>
   z.object({
     key: z.string(),
     label: z.string(),
@@ -86,12 +86,7 @@ export const taskInfoSchema = z.object({
 export const tasksSchema = z.array(taskInfoSchema)
 export const clearTasksSchema = z.object({ removed: count })
 
-export const fileListingSchema = z.object({
-  path: z.string(),
-  parent: z.string(),
-  roots: z.array(z.string()),
-  entries: z.array(z.object({ name: z.string(), path: z.string(), is_dir: z.boolean() })),
-})
+export const pickedPathSchema = z.object({ path: z.string().min(1).nullable() })
 
 export const apiErrorSchema = z.object({
   error: z

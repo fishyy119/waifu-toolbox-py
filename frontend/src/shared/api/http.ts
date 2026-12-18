@@ -4,7 +4,11 @@ import { apiErrorSchema } from './schemas'
 
 type ApiErrorBody = z.infer<typeof apiErrorSchema>
 
-export class ApiError extends Error {
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '操作失败，请重试'
+}
+
+class ApiError extends Error {
   readonly code: string
   readonly status: number
   readonly details: unknown
@@ -48,16 +52,9 @@ async function request(url: string, options: RequestOptions = {}): Promise<unkno
 }
 
 export const api = {
-  get(url: string): Promise<unknown> {
-    return request(url)
-  },
-  post(url: string, body?: unknown): Promise<unknown> {
-    return request(url, { method: 'POST', body })
-  },
-  put(url: string, body?: unknown): Promise<unknown> {
-    return request(url, { method: 'PUT', body })
-  },
-  delete(url: string): Promise<unknown> {
-    return request(url, { method: 'DELETE' })
-  },
+  get: (url: string, signal?: AbortSignal): Promise<unknown> =>
+    request(url, signal ? { signal } : {}),
+  post: (url: string, body?: unknown, signal?: AbortSignal): Promise<unknown> =>
+    request(url, { method: 'POST', body, signal: signal ?? null }),
+  delete: (url: string): Promise<unknown> => request(url, { method: 'DELETE' }),
 }

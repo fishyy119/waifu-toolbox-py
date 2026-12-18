@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 
 import type {
-  fileListingSchema,
+  clearTasksSchema,
   imagePageSchema,
   repoDetailSchema,
   repoInfoSchema,
@@ -14,8 +14,8 @@ export type RepoInfo = z.infer<typeof repoInfoSchema>
 export type RepoDetail = z.infer<typeof repoDetailSchema>
 export type ImagePage = z.infer<typeof imagePageSchema>
 export type TaskInfo = z.infer<typeof taskInfoSchema>
+export type ClearTasksResult = z.infer<typeof clearTasksSchema>
 export type SearchResult = z.infer<typeof searchResultSchema>
-export type FileListing = z.infer<typeof fileListingSchema>
 
 export type TaskRequest =
   | { kind: 'repo.create'; repo_name: string; path: string; ccip: boolean; dreamsim: boolean }

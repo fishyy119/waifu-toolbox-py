@@ -1,6 +1,5 @@
 import asyncio
 import json
-import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, cast
@@ -11,11 +10,21 @@ from starlette.responses import FileResponse, StreamingResponse
 
 from ...core import operations
 from ...db.models import RepoInfo, RepoSummary
+from ..application.control import AppControl
+from ..services.file_picker import IMAGE_SUFFIXES, FilePicker
 from ..services.library import build_directory_tree, directory_key, label_distribution
 from ..services.task_manager import TaskManager
-from ..utils.sorting import localized_sort_key
 from .actions import submit_task
-from .models import ErrorResponse, ImagePageResponse, LabelCount, RepoDetailResponse, TaskRequest, TaskResponse
+from .models import (
+    ErrorResponse,
+    ImagePageResponse,
+    LabelCount,
+    PickPathRequest,
+    PickPathResponse,
+    RepoDetailResponse,
+    TaskRequest,
+    TaskResponse,
+)
 from .presenters import present_task
 
 router = APIRouter(
@@ -27,7 +36,6 @@ router = APIRouter(
         422: {"model": ErrorResponse},
     },
 )
-_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 
 def _tasks(request: Request) -> TaskManager:
@@ -79,7 +87,7 @@ def repo_images(
 
 
 def _image_response(path: Path) -> FileResponse:
-    if not path.is_file() or path.suffix.lower() not in _IMAGE_SUFFIXES:
+    if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
         raise HTTPException(404, "图片文件不存在")
     return FileResponse(path)
 
@@ -101,23 +109,28 @@ def file_image(path: str) -> FileResponse:
     return _image_response(Path(path).expanduser().resolve())
 
 
-@router.get("/files")
-def browse_files(path: str = "", mode: str = "directory") -> dict[str, object]:
-    root = Path(path).expanduser().resolve() if path else Path.home()
-    if not root.is_dir():
-        raise HTTPException(400, f"文件夹不存在: {root}")
+@router.post("/files/pick")
+async def pick_path(payload: PickPathRequest, request: Request) -> PickPathResponse:
+    control: AppControl = request.app.state.control
+    picker: FilePicker = request.app.state.file_picker
+    if control.is_stopping():
+        raise HTTPException(503, "服务正在关闭")
+    if picker.busy:
+        raise HTTPException(409, "已有文件选择框打开，请先完成选择")
+
+    async def should_stop() -> bool:
+        return control.is_stopping() or await request.is_disconnected()
+
     try:
-        children = list(root.iterdir())
-        children.sort(key=lambda item: (not item.is_dir(), localized_sort_key(item.name)))
-        entries = [
-            {"name": item.name, "path": str(item), "is_dir": item.is_dir()}
-            for item in children
-            if item.is_dir() or (mode == "file" and item.suffix.lower() in _IMAGE_SUFFIXES)
-        ]
-    except OSError as exc:
-        raise HTTPException(403, f"无法读取目录: {root}") from exc
-    roots = os.listdrives() if os.name == "nt" else ["/"]
-    return {"path": str(root), "parent": str(root.parent), "roots": roots, "entries": entries}
+        async with asyncio.timeout(600):
+            path = await picker.pick(payload.mode, payload.initial_path, should_stop)
+    except TimeoutError as exc:
+        raise HTTPException(408, "文件选择超时，请重新打开") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (OSError, NotImplementedError) as exc:
+        raise HTTPException(503, "无法打开系统文件选择框，请检查桌面环境和 Tk 支持，或手动输入路径") from exc
+    return PickPathResponse(path=path)
 
 
 @router.get("/tasks")
@@ -127,6 +140,9 @@ def tasks(request: Request) -> list[TaskResponse]:
 
 @router.post("/tasks", status_code=202)
 async def create_task(payload: TaskRequest, request: Request) -> TaskResponse:
+    control: AppControl = request.app.state.control
+    if control.is_stopping():
+        raise HTTPException(503, "任务队列正在关闭")
     manager = _tasks(request)
     task_id = submit_task(manager, payload)
     task = manager.get(task_id)
@@ -145,29 +161,38 @@ async def clear_completed_tasks(request: Request) -> dict[str, int]:
 @router.get("/tasks/events")
 async def task_events(request: Request) -> StreamingResponse:
     manager = _tasks(request)
+    control: AppControl = request.app.state.control
 
     async def stream() -> AsyncIterator[str]:
         # 每个客户端只保留最新快照，避免高频进度把慢客户端的队列撑大。
-        queue: asyncio.Queue[None] = asyncio.Queue(maxsize=1)
-
-        def changed() -> None:
-            if queue.empty():
-                queue.put_nowait(None)
-
-        unsubscribe = manager.subscribe(changed)
+        changed = asyncio.Event()
+        changed.set()
+        unsubscribe = manager.subscribe(changed.set)
+        loop = asyncio.get_running_loop()
+        last_activity = loop.time()
         try:
-            while not await request.is_disconnected():
+            while not control.is_stopping() and not await request.is_disconnected():
+                try:
+                    # 短间隔检查退出状态，空闲心跳仍保持 15 秒间隔。
+                    await asyncio.wait_for(changed.wait(), timeout=0.5)
+                except TimeoutError:
+                    if loop.time() - last_activity >= 15:
+                        yield ": keepalive\n\n"
+                        last_activity = loop.time()
+                    continue
+                changed.clear()
                 data = json.dumps(jsonable_encoder([present_task(task) for task in manager.tasks]), ensure_ascii=False)
                 yield f"event: snapshot\ndata: {data}\n\n"
-                try:
-                    await asyncio.wait_for(queue.get(), timeout=15)
-                    await asyncio.sleep(0.15)
-                except TimeoutError:
-                    yield ": keepalive\n\n"
+                last_activity = loop.time()
+                await asyncio.sleep(0.15)
         finally:
             unsubscribe()
 
-    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/tasks/{task_id}")

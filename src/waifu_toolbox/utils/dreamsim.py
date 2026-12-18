@@ -10,12 +10,11 @@ from numpy.typing import NDArray
 from PIL.Image import Image as ImageType
 from torch import Tensor
 
-from ..paths import PATHS
+from .. import paths
 from .image import load_image
 
 DREAMSIM_DEVICE = "cpu"
 DREAMSIM_MODEL_TYPE = "synclr_vitb16"
-DREAMSIM_MODEL_CACHE_DIR = PATHS.dreamsim_model_root / DREAMSIM_MODEL_TYPE
 
 
 class DreamSimComponents(NamedTuple):
@@ -24,12 +23,12 @@ class DreamSimComponents(NamedTuple):
 
 
 @cache
-def _load_dreamsim_components() -> DreamSimComponents:
-    DREAMSIM_MODEL_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+def _load_dreamsim_components(cache_dir: Path) -> DreamSimComponents:
+    cache_dir.mkdir(parents=True, exist_ok=True)
     model, preprocess = dreamsim(
         pretrained=True,
         device=DREAMSIM_DEVICE,
-        cache_dir=str(DREAMSIM_MODEL_CACHE_DIR),
+        cache_dir=str(cache_dir),
         dreamsim_type=DREAMSIM_MODEL_TYPE,
     )
     return DreamSimComponents(model, preprocess)
@@ -50,7 +49,7 @@ def compute_dreamsim_distance_matrix(embeddings: NDArray[np.float32]) -> NDArray
 
 
 def extract_dreamsim_embedding_from_path(img_path: Path) -> NDArray[np.float32]:
-    model, preprocess = _load_dreamsim_components()
+    model, preprocess = _load_dreamsim_components(paths.PATHS.dreamsim_model_root / DREAMSIM_MODEL_TYPE)
     image = load_image(img_path, max_size=None, mode="RGB")
     input_tensor = preprocess(image).to(DREAMSIM_DEVICE)
 

@@ -3,7 +3,7 @@ import prettier from 'eslint-config-prettier'
 import prettierPlugin from 'eslint-plugin-prettier'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import tseslint from 'typescript-eslint'
-import vue from 'eslint-plugin-vue'
+import solid from 'eslint-plugin-solid/configs/v2'
 import globals from 'globals'
 
 export default tseslint.config(
@@ -13,15 +13,33 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
-  ...vue.configs['flat/recommended'],
+  {
+    ...solid,
+    files: ['src/**/*.{ts,tsx}'],
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/ui/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@kobalte/core(?:/|$)',
+              message: '请通过 @ui/* 使用 Kobalte 组件和原语，缺少的封装放在 shared/ui 中。',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     languageOptions: {
       globals: globals.browser,
       parserOptions: {
-        parser: tseslint.parser,
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
-        extraFileExtensions: ['.vue'],
       },
     },
     plugins: {
@@ -38,8 +56,6 @@ export default tseslint.config(
           groups: [['^\\u0000'], ['^node:'], ['^@?\\w'], ['^@/', '^@ui/'], ['^\\.']],
         },
       ],
-      'vue/multi-word-component-names': 'off',
-      'vue/no-v-html': 'error',
     },
   },
   {
