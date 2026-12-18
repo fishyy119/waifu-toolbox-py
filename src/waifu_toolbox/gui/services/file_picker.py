@@ -65,7 +65,7 @@ class FilePicker:
                 __file__,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
-                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             payload = json.dumps([mode, initial_path, self._previous]).encode()
             result = asyncio.create_task(process.communicate(payload))
