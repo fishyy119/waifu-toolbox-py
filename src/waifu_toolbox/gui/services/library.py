@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from ...db.models import ImageInfo
-from ..utils.sorting import localized_sort_key
 
 
 @dataclass
@@ -19,7 +18,7 @@ def directory_key(relative_path: str) -> str:
 
 
 def build_directory_tree(images: list[ImageInfo]) -> list[DirectoryNode]:
-    """按本地化排序构建目录树，数量仅统计目录直属图片。"""
+    """构建目录树，数量仅统计目录直属图片。"""
     nodes: dict[str, DirectoryNode] = {}
     roots: list[DirectoryNode] = []
     for image in images:
@@ -35,12 +34,6 @@ def build_directory_tree(images: list[ImageInfo]) -> list[DirectoryNode]:
         if parent is not None:
             parent.count += 1
 
-    def sort_nodes(branches: list[DirectoryNode]) -> None:
-        branches.sort(key=lambda node: localized_sort_key(node.label))
-        for node in branches:
-            sort_nodes(node.children)
-
-    sort_nodes(roots)
     return roots
 
 

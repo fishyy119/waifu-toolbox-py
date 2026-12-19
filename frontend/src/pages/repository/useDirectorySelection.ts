@@ -4,6 +4,8 @@ import type { DirectoryNode } from '@/shared/api/types'
 import { preferencesStore } from '@/stores/preferences'
 import { createTree } from '@ui/TreeView'
 
+import { sortDirectories } from './sortDirectories'
+
 const [selectedDirectories, saveDirectories] = preferencesStore.selectedDirectories
 
 export function removeDirectorySelection(
@@ -25,7 +27,7 @@ export function useDirectorySelection(
         key: '',
         label: '',
         count: 0,
-        children: directories(),
+        children: sortDirectories(directories()),
       },
       getValue: (node) => node.key,
       isSelectable: (node) => node.count > 0,

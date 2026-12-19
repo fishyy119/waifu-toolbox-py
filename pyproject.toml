@@ -30,7 +30,6 @@ gui = [
     "uvicorn>=0.54.0,<1",
     "zttp>=0.0.35,<0.1",
     "pydantic>=2,<3",
-    "pyicu-wheels>=2.15.2,<2.16",
 ]
 
 [dependency-groups]
