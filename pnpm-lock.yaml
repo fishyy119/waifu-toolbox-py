@@ -19,7 +19,7 @@ importers:
         version: 2.1.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@lucide/solid':
         specifier: ^1.93.0
-        version: 1.93.0(solid-js@2.0.5)
+        version: 1.94.0(solid-js@2.0.5)
       '@solid-primitives/storage':
         specifier: ^5.0.0
         version: 5.0.2(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
@@ -391,8 +391,8 @@ packages:
       '@solidjs/web': ^2.0.0
       solid-js: ^2.0.0
 
-  '@lucide/solid@1.93.0':
-    resolution: {integrity: sha512-tUsrn89ot39VYMkU6RGuuHuvAOZQpSAfHf9qt9YxclaDUYztD2OTxo6d3TkLtTjHRn1dZOLB1jnxbr1ZcRyRFw==}
+  '@lucide/solid@1.94.0':
+    resolution: {integrity: sha512-QjBSx+3VxCa2AQj/Z1QKRm5BdA2vJxJnFKwFO+UVx5adEpQhFUKlKVGD4rweWFtnHGh8t2GK6JLESVReN2ziRw==}
     peerDependencies:
       solid-js: ^2.0.0-rc.0
 
@@ -1883,7 +1883,7 @@ snapshots:
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
       solid-js: 2.0.5
 
-  '@lucide/solid@1.93.0(solid-js@2.0.5)':
+  '@lucide/solid@1.94.0(solid-js@2.0.5)':
     dependencies:
       solid-js: 2.0.5
 
